@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\UserSettingController;
 use App\Http\Controllers\Api\Admin\TrashController;
 use App\Http\Controllers\Api\Admin\RolePermissionController;
+use App\Http\Controllers\Api\PatientAIController;
 
 
 Route::middleware('throttle:5,1')->group(function () {
@@ -34,7 +35,16 @@ Route::get('/doctors/{id}', [DoctorController::class, 'show']);
 Route::get('/specializations', [SpecializationController::class, 'index']);
 Route::get('/clinics', [ClinicController::class, 'index']);
 
-Route::middleware(['auth:sanctum', 'role:patient,doctor,receptionist,admin,superadmin'])->group(function () {
+Route::middleware(['auth:sanctum', 'role:patient,doctor,receptionist,admin,superadmin', \App\Http\Middleware\LogAdminActivity::class])->group(function () {
+    Route::get('/ai/status', [PatientAIController::class, 'status'])->middleware('throttle:30,1');
+    Route::post('/ai/consent', [PatientAIController::class, 'acceptConsent'])->middleware('throttle:10,1');
+    Route::delete('/ai/consent', [PatientAIController::class, 'revokeConsent']);
+    Route::get('/ai/conversations', [PatientAIController::class, 'conversations']);
+    Route::post('/ai/conversations', [PatientAIController::class, 'createConversation']);
+    Route::get('/ai/conversations/{conversation}', [PatientAIController::class, 'showConversation']);
+    Route::delete('/ai/conversations/{conversation}', [PatientAIController::class, 'deleteConversation']);
+    Route::post('/ai/conversations/{conversation}/messages/stream', [PatientAIController::class, 'streamMessage'])->middleware('throttle:10,1');
+    Route::post('/activity-logs/track', [\App\Http\Controllers\Admin\ActivityLogController::class, 'track'])->middleware('throttle:60,1');
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me'])->middleware('permission:profile.view');
     Route::patch('/profile', [AuthController::class, 'updateProfile'])->middleware('permission:profile.update');
@@ -47,7 +57,7 @@ Route::middleware(['auth:sanctum', 'role:patient,doctor,receptionist,admin,super
     Route::get('/settings/me', [UserSettingController::class, 'show'])->middleware('permission:profile.view');
     Route::patch('/settings/me', [UserSettingController::class, 'update'])->middleware('permission:profile.update');
 });
-Route::middleware(['auth:sanctum', 'role:patient'])->group(function () {
+Route::middleware(['auth:sanctum', 'role:patient', \App\Http\Middleware\LogAdminActivity::class])->group(function () {
     Route::post('/appointments', [AppointmentController::class, 'store'])->middleware('permission:appointments.create');
     Route::get('/my-appointments', [AppointmentController::class, 'myAppointments'])->middleware('permission:appointments.view');
     Route::patch('/appointments/{id}/cancel', [AppointmentController::class, 'cancel'])->middleware('permission:appointments.cancel');
@@ -55,7 +65,7 @@ Route::middleware(['auth:sanctum', 'role:patient'])->group(function () {
     Route::patch('/reviews/{id}', [AppointmentController::class, 'updateReview'])->middleware('permission:reviews.update');
     Route::delete('/reviews/{id}', [AppointmentController::class, 'deleteReview'])->middleware('permission:reviews.delete.own');
 });
-Route::middleware(['auth:sanctum', 'role:doctor'])->prefix('doctor')->group(function () {
+Route::middleware(['auth:sanctum', 'role:doctor', \App\Http\Middleware\LogAdminActivity::class])->prefix('doctor')->group(function () {
     Route::get('/dashboard', [AppointmentController::class, 'doctorDashboard'])->middleware('permission:dashboard.view');
     Route::get('/profile', [DoctorController::class, 'getProfile'])->middleware('permission:profile.view');
     Route::patch('/profile', [DoctorController::class, 'updateProfile'])->middleware('permission:profile.update');
@@ -72,7 +82,7 @@ Route::middleware(['auth:sanctum', 'role:doctor'])->prefix('doctor')->group(func
     Route::get('/appointments/{id}', [AppointmentController::class, 'doctorAppointmentShow'])->middleware('permission:appointments.view');
     Route::get('/reviews', [AppointmentController::class, 'doctorReviews'])->middleware('permission:reviews.view');
 });
-Route::middleware(['auth:sanctum', 'role:receptionist,admin,superadmin'])->prefix('receptionist')->group(function () {
+Route::middleware(['auth:sanctum', 'role:receptionist,admin,superadmin', \App\Http\Middleware\LogAdminActivity::class])->prefix('receptionist')->group(function () {
     Route::get('/dashboard', [ReceptionistController::class, 'dashboard'])->middleware('permission:dashboard.view');
     Route::get('/appointments', [ReceptionistController::class, 'appointments'])->middleware('permission:appointments.view');
     Route::post('/appointments', [AppointmentController::class, 'storeForPatient'])->middleware('permission:appointments.create');
@@ -80,7 +90,7 @@ Route::middleware(['auth:sanctum', 'role:receptionist,admin,superadmin'])->prefi
     Route::get('/doctors', [ReceptionistController::class, 'doctors'])->middleware('permission:doctors.view');
     Route::get('/payments', [PaymentController::class, 'receptionistIndex'])->middleware('permission:payments.view');
 });
-Route::middleware(['auth:sanctum', 'role:admin,superadmin', 'permission:auto'])->prefix('admin')->group(function () {
+Route::middleware(['auth:sanctum', 'role:admin,superadmin', 'permission:auto', \App\Http\Middleware\LogAdminActivity::class])->prefix('admin')->group(function () {
     Route::get('/trash', [TrashController::class, 'index'])->middleware('permission:trash.view');
     Route::post('/trash/{type}/{id}/restore', [TrashController::class, 'restore'])->middleware('permission:trash.restore');
     Route::delete('/trash/{type}/{id}', [TrashController::class, 'forceDelete'])->middleware('permission:trash.force_delete');

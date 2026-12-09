@@ -82,9 +82,23 @@ class User extends Authenticatable
         return $this->hasMany(UserPermissionOverride::class);
     }
 
-    public function hasPermission(string $permission, ?int $clinicId = null): bool
+    public function isSuperAdmin(): bool
     {
         if (in_array(strtolower((string) $this->role), ['superadmin', 'super_admin'], true)) return true;
+        return $this->roles()->whereIn('slug', ['superadmin', 'super_admin'])->exists();
+    }
+
+    public function hasRole(string|array $roles): bool
+    {
+        $roles = array_map(fn ($role) => strtolower((string) $role), (array) $roles);
+        if ($this->isSuperAdmin() && in_array('admin', $roles, true)) return true;
+        if (in_array(strtolower((string) $this->role), $roles, true)) return true;
+        return $this->roles()->whereIn('slug', $roles)->exists();
+    }
+
+    public function hasPermission(string $permission, ?int $clinicId = null): bool
+    {
+        if ($this->isSuperAdmin()) return true;
 
         $permissionId = Permission::query()->where('name', $permission)->value('id');
         if (! $permissionId) return false;
@@ -101,7 +115,7 @@ class User extends Authenticatable
 
     public function belongsToClinic(int $clinicId): bool
     {
-        if (in_array(strtolower((string) $this->role), ['superadmin', 'super_admin'], true)) return true;
+        if ($this->isSuperAdmin()) return true;
         if ($this->staffClinics()->where('clinics.id', $clinicId)->exists()) return true;
         if ($this->doctorProfile && $this->doctorProfile->clinics()->where('clinics.id', $clinicId)->exists()) return true;
         return $this->roles()->wherePivot('clinic_id', $clinicId)->exists();
@@ -109,6 +123,6 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        return $this->hasRole('admin');
     }
 }

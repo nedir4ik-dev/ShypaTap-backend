@@ -47,14 +47,17 @@ class AuthController extends Controller
         $user = User::where('email', $validated['email'])->first();
 
         if (! $user || ! Hash::check($validated['password'], $user->password)) {
+            app(\App\Services\ActivityLogWriter::class)->write($request, 'auth.login.failed', 'backend', ['user_email' => $validated['email'], 'status_code' => 401, 'metadata' => ['reason' => 'invalid_credentials']]);
             return response()->json(['message' => 'Email ýa-da parol nädogry.'], 401);
         }
 
         if (! $user->is_active) {
+            app(\App\Services\ActivityLogWriter::class)->write($request, 'auth.login.blocked', 'backend', ['user_email' => $user->email, 'status_code' => 403, 'metadata' => ['reason' => 'inactive_account']]);
             return response()->json(['message' => 'Bu ulanyjy hasaby işjeň däl.'], 403);
         }
 
         $token = $user->createToken('shypatap-token')->plainTextToken;
+        app(\App\Services\ActivityLogWriter::class)->write($request, 'auth.login.success', 'backend', ['status_code' => 200]);
 
         return response()->json([
             'message' => 'Ulgama üstünlikli girdiňiz.',

@@ -56,6 +56,14 @@
                 </label>
             </div>
 
+            <div class="mt-6 space-y-4 rounded-2xl border border-emerald-300/40 bg-emerald-500/5 p-5 backdrop-blur-xl dark:border-emerald-400/20 dark:bg-emerald-400/5">
+                <div><h3 class="text-base font-bold text-slate-900 dark:text-white">Patient AI Assistant</h3><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">OpenRouter arkaly AI kömekçisini we ulanyş çägini dolandyryň.</p></div>
+                <input type="hidden" name="ai_enabled" value="0">
+                <label class="flex items-center justify-between rounded-xl border border-black/10 bg-white/40 px-4 py-3 dark:border-white/10 dark:bg-white/5"><span class="text-sm font-medium text-slate-800 dark:text-slate-200">AI hyzmatyny işlet</span><input type="checkbox" name="ai_enabled" value="1" @checked(($settings['ai_enabled'] ?? '1')==='1') class="h-5 w-5 rounded border-slate-300 text-emerald-600"></label>
+                <label class="block"><span class="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200">Bir ulanyjy üçin günlük sorag sany</span><input type="number" name="ai_daily_limit" min="1" max="100" value="{{ old('ai_daily_limit', $settings['ai_daily_limit'] ?? '10') }}" class="w-full rounded-xl border border-black/10 bg-white/60 px-4 py-3 dark:border-white/10 dark:bg-white/5 dark:text-white"></label>
+                <label class="block"><span class="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200">OpenRouter model ID</span><input type="text" name="ai_model" value="{{ old('ai_model', $settings['ai_model'] ?? 'openrouter/free') }}" class="w-full rounded-xl border border-black/10 bg-white/60 px-4 py-3 dark:border-white/10 dark:bg-white/5 dark:text-white"><span class="mt-1 block text-[11px] text-slate-500">Başlangyç model: openrouter/free</span></label>
+            </div>
+
             <div class="flex justify-end pt-2">
                 <button
                     type="submit"

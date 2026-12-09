@@ -12,7 +12,7 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         $users = [
-            ['name' => 'ŞypaTap Admin', 'email' => 'admin@sypatap.test', 'phone' => '+99361000001', 'role' => 'admin'],
+            ['name' => 'ŞypaTap SuperAdmin', 'email' => 'admin@sypatap.test', 'phone' => '+99361000001', 'role' => 'superadmin'],
             ['name' => 'Dr. Aýlar Mämmedowa', 'email' => 'doctor1@sypatap.test', 'phone' => '+99361000002', 'role' => 'doctor'],
             ['name' => 'Dr. Myrat Annageldiýew', 'email' => 'doctor2@sypatap.test', 'phone' => '+99361000003', 'role' => 'doctor'],
             ['name' => 'Dr. Selbi Orazowa', 'email' => 'doctor3@sypatap.test', 'phone' => '+99361000004', 'role' => 'doctor'],

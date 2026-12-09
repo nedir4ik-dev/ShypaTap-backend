@@ -14,8 +14,9 @@ use App\Http\Controllers\Admin\SystemSettingController;
 use App\Http\Controllers\Api\Admin\TrashController;
 use App\Http\Controllers\Admin\RolePageController;
 use App\Http\Controllers\Admin\ReportPageController;
+use App\Http\Controllers\Admin\ActivityLogController;
 
-Route::middleware(['auth', 'role:admin', 'permission:auto'])
+Route::middleware(['auth', 'role:admin', 'permission:auto', \App\Http\Middleware\LogAdminActivity::class])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
@@ -27,6 +28,11 @@ Route::middleware(['auth', 'role:admin', 'permission:auto'])
 
         Route::get('/reports', [ReportPageController::class, 'index'])->middleware('permission:reports.view')->name('reports.index');
         Route::get('/reports/export', [ReportPageController::class, 'export'])->middleware('permission:reports.export')->name('reports.export');
+
+        Route::get('/activity-logs', [ActivityLogController::class, 'index'])->middleware('permission:activity_logs.view')->name('activity-logs.index');
+        Route::get('/activity-logs/{activityLog}', [ActivityLogController::class, 'show'])->middleware('permission:activity_logs.view')->name('activity-logs.show');
+        Route::post('/activity-logs/retention', [ActivityLogController::class, 'retention'])->middleware('permission:activity_logs.view')->name('activity-logs.retention');
+        Route::delete('/activity-logs/purge', [ActivityLogController::class, 'purge'])->middleware('permission:activity_logs.view')->name('activity-logs.purge');
 
         Route::get('/roles', [RolePageController::class, 'index'])->middleware('permission:roles.manage')->name('roles.index');
         Route::post('/roles', [RolePageController::class, 'store'])->middleware('permission:roles.manage')->name('roles.store');

@@ -18,7 +18,7 @@
             <button class="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white">Rol döret</button>
         </form>
     </section>
-    @if(in_array(strtolower((string)auth()->user()->role), ['superadmin','super_admin']))
+    @if(auth()->user()->isSuperAdmin())
     <section class="rounded-3xl border border-slate-200 bg-white/70 p-6 shadow-lg dark:border-slate-800 dark:bg-slate-900/70">
         <h2 class="mb-3 font-bold">Täze rugsat döret (SuperAdmin)</h2>
         <form method="POST" action="{{route('admin.permissions.store')}}" class="grid gap-3 sm:grid-cols-3">@csrf<input name="name" required placeholder="reports.custom_export" class="rounded-xl border p-3 dark:bg-slate-950"><input name="group" required placeholder="reports" class="rounded-xl border p-3 dark:bg-slate-950"><input name="description" placeholder="Düşündiriş" class="rounded-xl border p-3 dark:bg-slate-950"><button class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white sm:col-span-3">Rugsat döret</button></form>

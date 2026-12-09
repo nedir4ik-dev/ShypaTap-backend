@@ -25,6 +25,9 @@ class SystemSettingController extends Controller
             'contact_email' => ['nullable', 'email', 'max:255'],
             'contact_phone' => ['nullable', 'string', 'max:30'],
             'maintenance_mode' => ['nullable', 'boolean'],
+            'ai_enabled' => ['nullable', 'boolean'],
+            'ai_daily_limit' => ['required', 'integer', 'min:1', 'max:100'],
+            'ai_model' => ['required', 'string', 'max:160', 'regex:/^(openrouter\/free|[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+:free)$/'],
         ]);
 
         foreach ($data as $key => $value) {

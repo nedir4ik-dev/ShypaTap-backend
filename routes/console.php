@@ -36,3 +36,13 @@ Schedule::call(function () {
 })->name('shypatap-scheduled-task')->everyMinute()->withoutOverlapping();
 
 Schedule::command('shypatap:purge-trash')->dailyAt('02:30')->withoutOverlapping();
+
+
+// Automatically retain only the configured Activity Log window.
+Schedule::call(function () {
+    if (! \Illuminate\Support\Facades\Schema::hasTable('activity_log_settings') || ! \Illuminate\Support\Facades\Schema::hasTable('activity_logs')) return;
+    $period = \Illuminate\Support\Facades\DB::table('activity_log_settings')->value('retention_period') ?? '1_month';
+    if ($period === 'all') return;
+    $cutoff = match ($period) { '1_hour' => now()->subHour(), '1_day' => now()->subDay(), '1_week' => now()->subWeek(), default => now()->subMonth() };
+    \App\Models\ActivityLog::where('created_at', '<', $cutoff)->delete();
+})->name('activity-logs-retention')->hourly()->withoutOverlapping();
