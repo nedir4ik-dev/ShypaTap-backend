@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Http\Middleware;
 
 use Closure;
@@ -51,21 +50,13 @@ class PermissionMiddleware
         if ($controller === 'ProfileController') return $action === 'edit' ? 'profile.view' : 'profile.update';
         if ($controller === 'RolePageController') return $action === 'assignOverrides' ? 'permissions.assign' : 'roles.manage';
         if ($controller === 'ReportPageController' && $action === 'export') return 'reports.export';
-        if ($controller === 'TrashController') return match ($action) {
-            'restore' => 'trash.restore',
-            'forceDelete' => 'trash.force_delete',
-            default => 'trash.view'
-        };
-        if (in_array($controller, ['AdminSettingController', 'SystemSettingController'], true)) return 'settings.manage';
-        if ($controller === 'AdminAppointmentController' && $action === 'update' && in_array($request->input('status'), ['cancelled', 'rejected'], true)) return 'appointments.cancel';
+        if ($controller === 'TrashController') return match ($action) { 'restore' => 'trash.restore', 'forceDelete' => 'trash.force_delete', default => 'trash.view' };
+        if (in_array($controller, ['AdminSettingController','SystemSettingController'], true)) return 'settings.manage';
+        if ($controller === 'AdminAppointmentController' && $action === 'update' && in_array($request->input('status'), ['cancelled','rejected'], true)) return 'appointments.cancel';
         if ($controller === 'AdminPaymentController' && $action === 'update') {
-            return match ($request->input('status')) {
-                'refunded' => 'payments.refund',
-                'paid' => 'payments.mark_paid',
-                default => 'payments.update'
-            };
+            return match ($request->input('status')) { 'refunded' => 'payments.refund', 'paid' => 'payments.mark_paid', default => 'payments.update' };
         }
-        return $resource . '.' . match ($action) {
+        return $resource.'.'.match ($action) {
             'index', 'show' => 'view',
             'create', 'store' => 'create',
             'edit', 'update', 'updateStatus', 'updateVerification', 'assignUserRoles' => 'update',

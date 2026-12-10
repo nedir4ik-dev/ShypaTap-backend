@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Services;
 
 use App\Models\Role;
@@ -28,11 +27,8 @@ class RoleAssignmentService
         DB::transaction(function () use ($user, $role, $clinicId, $slug) {
             DB::table('user_roles')->where('user_id', $user->id)->delete();
             DB::table('user_roles')->insert([
-                'user_id' => $user->id,
-                'role_id' => $role->id,
-                'clinic_id' => $clinicId,
-                'created_at' => now(),
-                'updated_at' => now(),
+                'user_id' => $user->id, 'role_id' => $role->id, 'clinic_id' => $clinicId,
+                'created_at' => now(), 'updated_at' => now(),
             ]);
             $user->forceFill(['role' => $slug])->save();
         });

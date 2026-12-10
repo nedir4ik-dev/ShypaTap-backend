@@ -43,7 +43,10 @@ Route::middleware(['auth:sanctum', 'role:patient,doctor,receptionist,admin,super
     Route::post('/ai/conversations', [PatientAIController::class, 'createConversation']);
     Route::get('/ai/conversations/{conversation}', [PatientAIController::class, 'showConversation']);
     Route::delete('/ai/conversations/{conversation}', [PatientAIController::class, 'deleteConversation']);
-    Route::post('/ai/conversations/{conversation}/messages/stream', [PatientAIController::class, 'streamMessage'])->middleware('throttle:10,1');
+    Route::post('/ai/conversations/{conversation}/messages/stream', [PatientAIController::class, 'streamMessage'])->middleware('throttle:30,1');
+    Route::get('/ai/recommendations/doctors', [PatientAIController::class, 'recommendDoctors'])->middleware('throttle:30,1');
+    Route::get('/ai/recommendations/doctors/{doctorId}/slots', [PatientAIController::class, 'recommendationSlots'])->middleware('throttle:30,1');
+    Route::post('/ai/appointments/confirm', [PatientAIController::class, 'confirmAppointment'])->middleware(['permission:appointments.create', 'throttle:5,1']);
     Route::post('/activity-logs/track', [\App\Http\Controllers\Admin\ActivityLogController::class, 'track'])->middleware('throttle:60,1');
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me'])->middleware('permission:profile.view');

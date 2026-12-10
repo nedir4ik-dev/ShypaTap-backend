@@ -34,15 +34,15 @@ class ActivityLogController extends Controller
     public function index(Request $request)
     {
         $logs = ActivityLog::query()->with('actor:id,name,email')
-            ->when($request->filled('q'), fn($q) => $q->where(fn($w) => $w
+            ->when($request->filled('q'), fn ($q) => $q->where(fn ($w) => $w
                 ->where('user_name', 'ilike', '%' . $request->q . '%')
                 ->orWhere('user_email', 'ilike', '%' . $request->q . '%')
                 ->orWhere('event', 'ilike', '%' . $request->q . '%')
                 ->orWhere('ip_address', 'ilike', '%' . $request->q . '%')))
-            ->when($request->filled('role'), fn($q) => $q->where('user_role', $request->role))
-            ->when($request->filled('source'), fn($q) => $q->where('event_source', $request->source))
-            ->when($request->filled('from'), fn($q) => $q->whereDate('created_at', '>=', $request->from))
-            ->when($request->filled('to'), fn($q) => $q->whereDate('created_at', '<=', $request->to))
+            ->when($request->filled('role'), fn ($q) => $q->where('user_role', $request->role))
+            ->when($request->filled('source'), fn ($q) => $q->where('event_source', $request->source))
+            ->when($request->filled('from'), fn ($q) => $q->whereDate('created_at', '>=', $request->from))
+            ->when($request->filled('to'), fn ($q) => $q->whereDate('created_at', '<=', $request->to))
             ->latest('created_at')->paginate(40)->withQueryString();
 
         $roles = ActivityLog::query()->whereNotNull('user_role')->distinct()->orderBy('user_role')->pluck('user_role');
@@ -59,9 +59,7 @@ class ActivityLogController extends Controller
     {
         $data = $request->validate(['retention_period' => ['required', Rule::in(['1_hour', '1_day', '1_week', '1_month', 'all'])]]);
         DB::table('activity_log_settings')->updateOrInsert(['id' => 1], [
-            'retention_period' => $data['retention_period'],
-            'updated_at' => now(),
-            'created_at' => now(),
+            'retention_period' => $data['retention_period'], 'updated_at' => now(), 'created_at' => now(),
         ]);
         return back()->with('status', 'Saklama möhleti täzelendi.');
     }
@@ -77,10 +75,7 @@ class ActivityLogController extends Controller
         $period = DB::table('activity_log_settings')->value('retention_period') ?? '1_month';
         if ($period === 'all') return back()->with('status', 'Saklama möhleti “Hemişelik”. Pozmak üçin “Ähli ýazgylary poz” amalyny ulanyň.');
         $cutoff = match ($period) {
-            '1_hour' => now()->subHour(),
-            '1_day' => now()->subDay(),
-            '1_week' => now()->subWeek(),
-            default => now()->subMonth(),
+            '1_hour' => now()->subHour(), '1_day' => now()->subDay(), '1_week' => now()->subWeek(), default => now()->subMonth(),
         };
         $deleted = ActivityLog::where('created_at', '<', $cutoff)->delete();
         return back()->with('status', $deleted . ' sany köne ýazgy pozuldy.');

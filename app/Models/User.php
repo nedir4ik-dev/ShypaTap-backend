@@ -125,4 +125,5 @@ class User extends Authenticatable
     {
         return $this->hasRole('admin');
     }
+    public function aiErrorLogs() { return $this->hasMany(\App\Models\AIErrorLog::class); }
 }

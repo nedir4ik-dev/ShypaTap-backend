@@ -53,16 +53,13 @@ return new class extends Migration {
 
         if (Schema::hasTable('permissions') && Schema::hasTable('roles') && Schema::hasTable('permission_role')) {
             DB::table('permissions')->updateOrInsert(['name' => 'activity_logs.view'], [
-                'group' => 'activity_logs',
-                'description' => 'Admin hereketleriniň taryhyny görmek',
-                'created_at' => now(),
-                'updated_at' => now(),
+                'group' => 'activity_logs', 'description' => 'Admin hereketleriniň taryhyny görmek',
+                'created_at' => now(), 'updated_at' => now(),
             ]);
             $permissionId = DB::table('permissions')->where('name', 'activity_logs.view')->value('id');
             $superRoleId = DB::table('roles')->where('slug', 'superadmin')->value('id');
             if ($permissionId && $superRoleId) DB::table('permission_role')->updateOrInsert(
-                ['role_id' => $superRoleId, 'permission_id' => $permissionId],
-                ['created_at' => now(), 'updated_at' => now()]
+                ['role_id' => $superRoleId, 'permission_id' => $permissionId], ['created_at' => now(), 'updated_at' => now()]
             );
         }
 
@@ -74,11 +71,8 @@ return new class extends Migration {
                 DB::table('users')->where('id', $user->id)->update(['role' => 'superadmin', 'updated_at' => now()]);
                 DB::table('user_roles')->where('user_id', $user->id)->delete();
                 DB::table('user_roles')->insert([
-                    'user_id' => $user->id,
-                    'role_id' => $role->id,
-                    'clinic_id' => null,
-                    'created_at' => now(),
-                    'updated_at' => now(),
+                    'user_id' => $user->id, 'role_id' => $role->id, 'clinic_id' => null,
+                    'created_at' => now(), 'updated_at' => now(),
                 ]);
             }
         }

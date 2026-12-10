@@ -1,134 +1,27 @@
 <?php
-
 namespace App\Http\Controllers\Api;
+use App\Http\Controllers\Controller;use App\Models\AIConsent;use App\Models\AIConversation;use App\Models\AIDailyUsage;use App\Models\AIMessage;use App\Models\AIUserLimit;use App\Models\AIErrorLog;use App\Models\Setting;use App\Models\DoctorProfile;use App\Models\Clinic;use App\Services\AppointmentAvailabilityService;
+use GuzzleHttp\Client;use Illuminate\Http\Request;use Illuminate\Support\Facades\DB;use Illuminate\Support\Facades\Http;use Symfony\Component\HttpFoundation\StreamedResponse;
+class PatientAIController extends Controller {
+ private function setting(string $key,string $default):string{return (string)(Setting::where('key',$key)->value('value')??$default);}
+ private function allowed(Request $r):void{abort_unless($r->user()?->hasRole('patient'),403,'Bu hyzmat diňe hassalar üçin elýeterlidir.');abort_if($this->setting('ai_enabled','1')!=='1',503,'AI hyzmaty häzir öçürilen.');}
+ private function consented(int $id):bool{return AIConsent::where('user_id',$id)->whereNotNull('accepted_at')->whereNull('revoked_at')->exists();}
+ private function limitFor(int $id):int{return max(1,(int)(AIUserLimit::where('user_id',$id)->value('daily_limit')??$this->setting('ai_daily_limit','10')));}
 
-use App\Http\Controllers\Controller;
-use App\Models\AIConsent;
-use App\Models\AIConversation;
-use App\Models\AIDailyUsage;
-use App\Models\AIMessage;
-use App\Models\Setting;
-use GuzzleHttp\Client;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Symfony\Component\HttpFoundation\StreamedResponse;
-
-class PatientAIController extends Controller
-{
-    private function setting(string $key, string $default): string
-    {
-        return (string)(Setting::where('key', $key)->value('value') ?? $default);
-    }
-    private function allowed(Request $r): void
-    {
-        abort_unless($r->user()?->hasRole('patient'), 403, 'Bu hyzmat diňe hassalar üçin elýeterlidir.');
-        abort_if($this->setting('ai_enabled', '1') !== '1', 503, 'AI hyzmaty häzir öçürilen.');
-    }
-    private function consented(int $id): bool
-    {
-        return AIConsent::where('user_id', $id)->whereNotNull('accepted_at')->whereNull('revoked_at')->exists();
-    }
-    public function status(Request $r)
-    {
-        $this->allowed($r);
-        $used = (int)(AIDailyUsage::where('user_id', $r->user()->id)->whereDate('usage_date', now()->toDateString())->value('requests') ?? 0);
-        $limit = max(1, (int)$this->setting('ai_daily_limit', '10'));
-        return response()->json(['enabled' => true, 'consented' => $this->consented($r->user()->id), 'daily_limit' => $limit, 'used' => $used, 'remaining' => max(0, $limit - $used)]);
-    }
-    public function acceptConsent(Request $r)
-    {
-        $this->allowed($r);
-        $r->validate(['accepted' => 'required|accepted']);
-        AIConsent::updateOrCreate(['user_id' => $r->user()->id], ['accepted_at' => now(), 'revoked_at' => null, 'policy_version' => '2026-12-09']);
-        return response()->json(['consented' => true]);
-    }
-    public function revokeConsent(Request $r)
-    {
-        $this->allowed($r);
-        AIConsent::where('user_id', $r->user()->id)->update(['revoked_at' => now()]);
-        return response()->json(['message' => 'AI razylygy ýatyryldy.']);
-    }
-    public function conversations(Request $r)
-    {
-        $this->allowed($r);
-        abort_unless($this->consented($r->user()->id), 403);
-        return response()->json(['data' => AIConversation::where('user_id', $r->user()->id)->latest('updated_at')->limit(50)->get(['id', 'title', 'language', 'created_at', 'updated_at'])]);
-    }
-    public function createConversation(Request $r)
-    {
-        $this->allowed($r);
-        abort_unless($this->consented($r->user()->id), 403);
-        $d = $r->validate(['language' => 'nullable|in:tk,ru,en']);
-        return response()->json(['data' => AIConversation::create(['user_id' => $r->user()->id, 'language' => $d['language'] ?? 'tk'])], 201);
-    }
-    public function showConversation(Request $r, AIConversation $conversation)
-    {
-        $this->allowed($r);
-        abort_unless($conversation->user_id === $r->user()->id, 404);
-        return response()->json(['data' => $conversation->load(['messages' => fn($q) => $q->orderBy('id')])]);
-    }
-    public function deleteConversation(Request $r, AIConversation $conversation)
-    {
-        $this->allowed($r);
-        abort_unless($conversation->user_id === $r->user()->id, 404);
-        $conversation->delete();
-        return response()->json(['message' => 'Söhbet pozuldy.']);
-    }
-    public function streamMessage(Request $r, AIConversation $conversation): StreamedResponse
-    {
-        $this->allowed($r);
-        abort_unless($conversation->user_id === $r->user()->id, 404);
-        abort_unless($this->consented($r->user()->id), 403, 'AI razylygy gerek.');
-        $d = $r->validate(['message' => 'required|string|min:1|max:4000']);
-        $key = config('services.openrouter.key');
-        abort_if(!$key, 503, 'OpenRouter API key sazlanmady.');
-        $limit = max(1, (int)$this->setting('ai_daily_limit', '10'));
-        DB::transaction(function () use ($r, $limit) {
-            $row = AIDailyUsage::firstOrCreate(['user_id' => $r->user()->id, 'usage_date' => now()->toDateString()], ['requests' => 0]);
-            $row = AIDailyUsage::whereKey($row->id)->lockForUpdate()->first();
-            abort_if($row->requests >= $limit, 429, 'Günlük AI sorag çägiňize ýetdi.');
-            $row->increment('requests');
-        });
-        AIMessage::create(['conversation_id' => $conversation->id, 'sender_type' => 'user', 'message' => $d['message']]);
-        if ($conversation->messages()->count() === 1) $conversation->update(['title' => mb_substr($d['message'], 0, 70)]);
-        $history = $conversation->messages()->latest('id')->limit(12)->get()->reverse()->map(fn($m) => ['role' => $m->sender_type === 'assistant' ? 'assistant' : 'user', 'content' => $m->message])->values()->all();
-        $lang = $conversation->language ?: 'tk';
-        $system = "You are ShypaTap Patient AI Assistant. Reply in the user's language (Turkmen, Russian, or English). Give general health information only. Never diagnose, prescribe medicine or dosage, or claim certainty. For severe breathing difficulty, chest pain, stroke signs, severe bleeding or loss of consciousness, advise contacting local emergency services immediately. Do not claim access to medical records. Be concise and empathetic. Interface language: {$lang}.";
-        $payload = ['model' => $this->setting('ai_model', 'openrouter/free'), 'stream' => true, 'messages' => array_merge([['role' => 'system', 'content' => $system]], $history), 'temperature' => 0.4, 'max_tokens' => 900];
-        return response()->stream(function () use ($payload, $key, $conversation) {
-            $answer = '';
-            try {
-                $client = new Client(['timeout' => 120, 'connect_timeout' => 15]);
-                $res = $client->post('https://openrouter.ai/api/v1/chat/completions', ['headers' => ['Authorization' => 'Bearer ' . $key, 'Content-Type' => 'application/json', 'Accept' => 'text/event-stream', 'HTTP-Referer' => config('services.openrouter.referer'), 'X-Title' => config('services.openrouter.title')], 'json' => $payload, 'stream' => true]);
-                $body = $res->getBody();
-                $buffer = '';
-                while (!$body->eof()) {
-                    $buffer .= $body->read(1024);
-                    while (($pos = strpos($buffer, "\n")) !== false) {
-                        $line = trim(substr($buffer, 0, $pos));
-                        $buffer = substr($buffer, $pos + 1);
-                        if (!str_starts_with($line, 'data:')) continue;
-                        $raw = trim(substr($line, 5));
-                        if ($raw === '[DONE]') continue;
-                        $j = json_decode($raw, true);
-                        $delta = $j['choices'][0]['delta']['content'] ?? '';
-                        if (is_string($delta) && $delta !== '') {
-                            $answer .= $delta;
-                            echo 'data: ' . json_encode(['delta' => $delta], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) . "\n\n";
-                            @ob_flush();
-                            flush();
-                        }
-                    }
-                }
-                if ($answer !== '') AIMessage::create(['conversation_id' => $conversation->id, 'sender_type' => 'assistant', 'message' => $answer]);
-                $conversation->touch();
-                echo 'data: ' . json_encode(['done' => true]) . "\n\n";
-            } catch (\Throwable $e) {
-                report($e);
-                echo 'data: ' . json_encode(['error' => 'AI häzir jogap berip bilmedi. Täzeden synanyşyň.']) . "\n\n";
-            }
-            @ob_flush();
-            flush();
-        }, 200, ['Content-Type' => 'text/event-stream', 'Cache-Control' => 'no-cache, no-transform', 'X-Accel-Buffering' => 'no']);
-    }
+ private function inferSpecialization(Request $r,string $symptoms):?string{
+  $names=\App\Models\Specialization::query()->orderBy('name')->pluck('name')->all();$key=config('services.openrouter.key');if(!$key||!$names)return null;$model=$this->setting('ai_model','meta-llama/llama-3.3-70b-instruct:free');
+  try{$response=Http::withToken($key)->timeout(25)->post('https://openrouter.ai/api/v1/chat/completions',['model'=>$model,'messages'=>[['role'=>'system','content'=>'You are a cautious medical routing assistant, not a diagnostician. Choose only one best matching specialty from this exact list. If unclear, return empty string. Return JSON only: {"specialization":"exact name or empty"}.'],['role'=>'user','content'=>"Symptoms: {$symptoms}\nAvailable specialties: ".implode(', ',$names)]],'response_format'=>['type'=>'json_object'],'max_tokens'=>120]);if(!$response->successful())throw new \RuntimeException('OpenRouter HTTP '.$response->status().': '.substr($response->body(),0,500));$value=json_decode((string)$response->json('choices.0.message.content'),true)['specialization']??'';foreach($names as $name)if(mb_strtolower(trim($name))===mb_strtolower(trim((string)$value)))return $name;return null;}catch(\Throwable $e){AIErrorLog::create(['user_id'=>$r->user()->id,'model'=>$model,'error_type'=>class_basename($e),'message'=>substr($e->getMessage(),0,2000),'http_status'=>method_exists($e,'getCode')?(int)$e->getCode():null]);return null;}
+ }
+ public function status(Request $r){$this->allowed($r);$limit=$this->limitFor($r->user()->id);$used=(int)(AIDailyUsage::where('user_id',$r->user()->id)->whereDate('usage_date',today())->value('requests')??0);return response()->json(['enabled'=>true,'consented'=>$this->consented($r->user()->id),'daily_limit'=>$limit,'used'=>$used,'remaining'=>max(0,$limit-$used)]);}
+ public function acceptConsent(Request $r){$this->allowed($r);$r->validate(['accepted'=>'required|accepted']);AIConsent::updateOrCreate(['user_id'=>$r->user()->id],['accepted_at'=>now(),'revoked_at'=>null,'policy_version'=>'2026-12-10']);return response()->json(['consented'=>true]);}
+ public function revokeConsent(Request $r){$this->allowed($r);AIConsent::where('user_id',$r->user()->id)->update(['revoked_at'=>now()]);return response()->json(['message'=>'AI razylygy ýatyryldy.']);}
+ public function conversations(Request $r){$this->allowed($r);abort_unless($this->consented($r->user()->id),403);return response()->json(['data'=>AIConversation::where('user_id',$r->user()->id)->latest('updated_at')->limit(50)->get(['id','title','language','created_at','updated_at'])]);}
+ public function createConversation(Request $r){$this->allowed($r);abort_unless($this->consented($r->user()->id),403);$d=$r->validate(['language'=>'nullable|in:tk,ru,en']);return response()->json(['data'=>AIConversation::create(['user_id'=>$r->user()->id,'language'=>$d['language']??'tk'])],201);}
+ public function showConversation(Request $r,AIConversation $conversation){$this->allowed($r);abort_unless($conversation->user_id===$r->user()->id,404);return response()->json(['data'=>$conversation->load(['messages'=>fn($q)=>$q->orderBy('id')])]);}
+ public function deleteConversation(Request $r,AIConversation $conversation){$this->allowed($r);abort_unless($conversation->user_id===$r->user()->id,404);$conversation->delete();return response()->json(['message'=>'Söhbet pozuldy.']);}
+ public function recommendDoctors(Request $r,AppointmentAvailabilityService $availability){$this->allowed($r);abort_unless($this->consented($r->user()->id),403,'AI razylygy gerek.');$d=$r->validate(['search'=>'nullable|string|max:160','symptoms'=>'nullable|string|max:2000','specialization'=>'nullable|string|max:100','city'=>'nullable|string|max:100','clinic_id'=>'nullable|integer|exists:clinics,id','per_page'=>'nullable|integer|min:1|max:20']);$matchedSpecialty=$d['specialization']??null;if(!$matchedSpecialty&&!empty($d['symptoms']))$matchedSpecialty=$this->inferSpecialization($r,$d['symptoms']);$query=DoctorProfile::query()->with(['user:id,name,avatar_path','specialization:id,name','clinics:id,name,city,address,timezone'])->withAvg('reviews','rating')->where('is_verified',true)->whereHas('user',fn($q)=>$q->where('is_active',true));if(!empty($d['search']))$query->whereHas('user',fn($q)=>$q->where('name','ilike','%'.$d['search'].'%'));if(!empty($matchedSpecialty))$query->whereHas('specialization',fn($q)=>$q->where('name','ilike','%'.$matchedSpecialty.'%'));if(!empty($d['city']))$query->whereHas('clinics',fn($q)=>$q->where('city','ilike','%'.$d['city'].'%'));if(!empty($d['clinic_id']))$query->whereHas('clinics',fn($q)=>$q->where('clinics.id',$d['clinic_id']));$doctors=$query->orderByDesc('reviews_avg_rating')->orderBy('id')->limit($d['per_page']??12)->get();$rows=$doctors->map(function($x)use($availability){$clinics=$x->clinics->map(function($c)use($x,$availability){$tz=$c->timezone?:config('app.timezone','Asia/Ashgabat');$dates=[];for($i=0;$i<7;$i++){$date=\Carbon\Carbon::now($tz)->startOfDay()->addDays($i)->toDateString();$slots=$availability->slots((int)$x->id,(int)$c->id,$date);if(count($slots))$dates[]=['date'=>$date,'first_slot'=>$slots[0]['start_time'],'slots_count'=>count($slots)];}return ['id'=>$c->id,'name'=>$c->name,'city'=>$c->city,'address'=>$c->address,'timezone'=>$c->timezone,'available_dates'=>$dates];})->values();return ['id'=>$x->id,'name'=>$x->user?->name,'avatar_url'=>$x->photo_url,'specialization'=>$x->specialization?->name,'experience_years'=>$x->experience_years,'consultation_fee'=>$x->consultation_fee,'currency'=>$x->currency,'rating'=>$x->reviews_avg_rating?round((float)$x->reviews_avg_rating,1):null,'clinics'=>$clinics,'has_availability'=>$clinics->contains(fn($c)=>count($c['available_dates'])>0)];})->sortBy([['has_availability','desc'],['rating','desc']])->values();return response()->json(['matched_specialization'=>$matchedSpecialty,'symptom_note'=>$d['symptoms']??null,'data'=>$rows]);}
+ public function recommendationSlots(Request $r,int $doctorId,AppointmentAvailabilityService $availability){$this->allowed($r);abort_unless($this->consented($r->user()->id),403);$d=$r->validate(['date'=>'required|date_format:Y-m-d|after_or_equal:today','clinic_id'=>'required|integer|exists:clinics,id']);abort_if(now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($d['date'])->startOfDay())>7,422,'Diňe ýakyn 7 günüň seneleri saýlanyp bilner.');abort_unless(Clinic::whereKey($d['clinic_id'])->where('is_active',true)->exists(),404);abort_unless(DoctorProfile::whereKey($doctorId)->where('is_verified',true)->whereHas('clinics',fn($q)=>$q->whereKey($d['clinic_id'])->where('is_active',true))->exists(),404);return response()->json(['doctor_profile_id'=>$doctorId,'clinic_id'=>(int)$d['clinic_id'],'date'=>$d['date'],'slots'=>$availability->slots($doctorId,(int)$d['clinic_id'],$d['date'])]);}
+ public function confirmAppointment(Request $r){$this->allowed($r);abort_unless($this->consented($r->user()->id),403);$r->merge(['patient_phone'=>$r->input('patient_phone')?:$r->user()->phone,'notes'=>$r->input('notes')?:$r->input('reason')]);$r->validate(['reason'=>'required|string|max:1000','doctor_profile_id'=>'required|integer','clinic_id'=>'required|integer','appointment_date'=>'required|date_format:Y-m-d','start_time'=>'required|date_format:H:i']);return app(AppointmentController::class)->store($r);}
+ public function streamMessage(Request $r,AIConversation $conversation):StreamedResponse{$this->allowed($r);abort_unless($conversation->user_id===$r->user()->id,404);abort_unless($this->consented($r->user()->id),403,'AI razylygy gerek.');$d=$r->validate(['message'=>'required|string|min:1|max:4000']);$key=config('services.openrouter.key');abort_if(!$key,503,'OpenRouter API key sazlanmady.');$limit=$this->limitFor($r->user()->id);DB::transaction(function()use($r,$limit){$row=AIDailyUsage::firstOrCreate(['user_id'=>$r->user()->id,'usage_date'=>today()],['requests'=>0]);$row=AIDailyUsage::whereKey($row->id)->lockForUpdate()->first();abort_if($row->requests >= $limit,429,'Günlük AI sorag çägiňize ýetdi.');$row->increment('requests');});AIMessage::create(['conversation_id'=>$conversation->id,'sender_type'=>'user','message'=>$d['message']]);if($conversation->messages()->count()===1)$conversation->update(['title'=>mb_substr($d['message'],0,70)]);$history=$conversation->messages()->latest('id')->limit(14)->get()->reverse()->map(fn($m)=>['role'=>$m->sender_type==='assistant'?'assistant':'user','content'=>$m->message])->values()->all();$lang=$conversation->language?:'tk';$prompt=$this->setting('system_prompt','');$system=($prompt?:'You are ShypaTap Patient AI Assistant. Reply in the user language: Turkmen, Russian, or English. Collect symptoms with short follow-up questions and suggest relevant medical specialties without diagnosing. Never prescribe medicine. For chest pain, severe breathing difficulty, stroke signs, severe bleeding or loss of consciousness, tell the user to contact emergency services immediately. Do not claim access to medical records.') . " Language: {$lang}. When symptom details are sufficient, explain that you can show relevant doctors. Do not book without explicit user confirmation.";$model=$this->setting('ai_model','meta-llama/llama-3.3-70b-instruct:free');$payload=['model'=>$model,'stream'=>true,'messages'=>array_merge([['role'=>'system','content'=>$system]],$history),'temperature'=>0.35,'max_tokens'=>1000];
+ return response()->stream(function()use($payload,$key,$conversation,$model,$r){$answer='';try{$client=new Client(['timeout'=>120,'connect_timeout'=>15]);$res=$client->post('https://openrouter.ai/api/v1/chat/completions',['headers'=>['Authorization'=>'Bearer '.$key,'Content-Type'=>'application/json','Accept'=>'text/event-stream','HTTP-Referer'=>config('services.openrouter.referer'),'X-Title'=>config('services.openrouter.title')],'json'=>$payload,'stream'=>true]);$body=$res->getBody();$buffer='';while(!$body->eof()){$buffer.=$body->read(1024);while(($pos=strpos($buffer,"\n"))!==false){$line=trim(substr($buffer,0,$pos));$buffer=substr($buffer,$pos+1);if(!str_starts_with($line,'data:'))continue;$raw=trim(substr($line,5));if($raw==='[DONE]')continue;$j=json_decode($raw,true);$delta=$j['choices'][0]['delta']['content']??'';if(is_string($delta)&&$delta!==''){$answer.=$delta;echo 'data: '.json_encode(['delta'=>$delta],JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE)."\n\n";@ob_flush();flush();}}}if($answer!=='')AIMessage::create(['conversation_id'=>$conversation->id,'sender_type'=>'assistant','message'=>$answer]);$conversation->touch();echo 'data: '.json_encode(['done'=>true])."\n\n";}catch(\Throwable $e){report($e);AIErrorLog::create(['user_id'=>$r->user()->id,'model'=>$model,'error_type'=>class_basename($e),'message'=>substr($e->getMessage(),0,2000),'http_status'=>method_exists($e,'getCode')?(int)$e->getCode():null]);echo 'data: '.json_encode(['error'=>'AI jogap berip bilmedi. Ýalňyşlyk hasaba alyndy; biraz wagtdan gaýtadan synanyşyň.'])."\n\n";}@ob_flush();flush();},200,['Content-Type'=>'text/event-stream','Cache-Control'=>'no-cache, no-transform','X-Accel-Buffering'=>'no']);}
 }

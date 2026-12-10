@@ -12,6 +12,7 @@ $navItems = [
 ['route' => 'admin.users.index', 'active' => 'admin.users*', 'icon' => 'ti-users', 'label' => 'Ulanyjylar'],
 ['route' => 'admin.payments.index', 'active' => 'admin.payments*', 'icon' => 'ti-cash', 'label' => 'Tölegler'],
 ['route' => 'admin.reports.index', 'active' => 'admin.reports*', 'icon' => 'ti-chart-bar', 'label' => 'Hasabatlar'],
+['route' => 'admin.ai.index', 'active' => 'admin.ai*', 'icon' => 'ti-flare', 'label' => 'Emeli Aň'],
 ['route' => 'admin.roles.index', 'active' => 'admin.roles*', 'icon' => 'ti-user-shield', 'label' => 'Rollar we rugsatlar'],
 ['route' => 'admin.activity-logs.index', 'active' => 'admin.activity-logs*', 'icon' => 'ti-history', 'label' => 'Activity Logs'],
 ['route' => 'admin.trash.index', 'active' => 'admin.trash*', 'icon' => 'ti-trash-x', 'label' => 'Trash'],

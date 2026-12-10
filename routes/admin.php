@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\Admin\TrashController;
 use App\Http\Controllers\Admin\RolePageController;
 use App\Http\Controllers\Admin\ReportPageController;
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\PatientAIAdminController;
 
 Route::middleware(['auth', 'role:admin', 'permission:auto', \App\Http\Middleware\LogAdminActivity::class])
     ->prefix('admin')
@@ -45,6 +46,13 @@ Route::middleware(['auth', 'role:admin', 'permission:auto', \App\Http\Middleware
         Route::get('/trash', [TrashController::class, 'index'])->middleware('permission:trash.view')->name('trash.index');
         Route::post('/trash/{type}/{id}/restore', [TrashController::class, 'restore'])->middleware('permission:trash.restore')->name('trash.restore');
         Route::delete('/trash/{type}/{id}', [TrashController::class, 'forceDelete'])->middleware('permission:trash.force_delete')->name('trash.force-delete');
+
+        Route::middleware('permission:ai.manage')->prefix('ai')->name('ai.')->group(function () {
+            Route::get('/', [PatientAIAdminController::class, 'index'])->name('index');
+            Route::put('/', [PatientAIAdminController::class, 'update'])->name('update');
+            Route::post('/test', [PatientAIAdminController::class, 'test'])->name('test');
+            Route::put('/users/{user}/limit', [PatientAIAdminController::class, 'userLimit'])->name('user-limit');
+        });
 
         Route::get('/dashboard', [DashboardController::class, 'index'])
             ->name('dashboard');

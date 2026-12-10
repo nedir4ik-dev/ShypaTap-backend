@@ -10,26 +10,24 @@ return new class extends Migration {
     {
         if (Schema::hasTable('activity_logs')) {
             Schema::table('activity_logs', function (Blueprint $table) {
-                foreach (
-                    [
-                        'event_source' => fn() => $table->string('event_source', 20)->default('backend')->index(),
-                        'user_name' => fn() => $table->string('user_name')->nullable(),
-                        'user_email' => fn() => $table->string('user_email')->nullable()->index(),
-                        'user_role' => fn() => $table->string('user_role', 80)->nullable()->index(),
-                        'page_url' => fn() => $table->text('page_url')->nullable(),
-                        'browser' => fn() => $table->string('browser', 120)->nullable(),
-                        'operating_system' => fn() => $table->string('operating_system', 120)->nullable(),
-                        'device' => fn() => $table->string('device', 80)->nullable(),
-                        'country' => fn() => $table->string('country', 120)->nullable(),
-                        'region' => fn() => $table->string('region', 120)->nullable(),
-                        'city' => fn() => $table->string('city', 120)->nullable(),
-                        'latitude' => fn() => $table->decimal('latitude', 10, 7)->nullable(),
-                        'longitude' => fn() => $table->decimal('longitude', 10, 7)->nullable(),
-                        'session_key' => fn() => $table->string('session_key', 100)->nullable()->index(),
-                        'status_code' => fn() => $table->unsignedSmallInteger('status_code')->nullable(),
-                        'duration_ms' => fn() => $table->unsignedInteger('duration_ms')->nullable(),
-                    ] as $column => $definition
-                ) {
+                foreach ([
+                    'event_source' => fn() => $table->string('event_source', 20)->default('backend')->index(),
+                    'user_name' => fn() => $table->string('user_name')->nullable(),
+                    'user_email' => fn() => $table->string('user_email')->nullable()->index(),
+                    'user_role' => fn() => $table->string('user_role', 80)->nullable()->index(),
+                    'page_url' => fn() => $table->text('page_url')->nullable(),
+                    'browser' => fn() => $table->string('browser', 120)->nullable(),
+                    'operating_system' => fn() => $table->string('operating_system', 120)->nullable(),
+                    'device' => fn() => $table->string('device', 80)->nullable(),
+                    'country' => fn() => $table->string('country', 120)->nullable(),
+                    'region' => fn() => $table->string('region', 120)->nullable(),
+                    'city' => fn() => $table->string('city', 120)->nullable(),
+                    'latitude' => fn() => $table->decimal('latitude', 10, 7)->nullable(),
+                    'longitude' => fn() => $table->decimal('longitude', 10, 7)->nullable(),
+                    'session_key' => fn() => $table->string('session_key', 100)->nullable()->index(),
+                    'status_code' => fn() => $table->unsignedSmallInteger('status_code')->nullable(),
+                    'duration_ms' => fn() => $table->unsignedInteger('duration_ms')->nullable(),
+                ] as $column => $definition) {
                     if (! Schema::hasColumn('activity_logs', $column)) $definition();
                 }
             });
