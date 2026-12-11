@@ -235,9 +235,10 @@ class AppointmentController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            // Doctors may only progress appointments through the approved clinical workflow.
+            // Pending requests are confirmed by the clinic/admin workflow, not by this endpoint.
             $allowed = [
-                'pending' => ['confirmed', 'rejected'],
-                'confirmed' => ['checked_in', 'no_show', 'cancelled'],
+                'confirmed' => ['checked_in', 'no_show'],
                 'checked_in' => ['completed'],
             ];
 

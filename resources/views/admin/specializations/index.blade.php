@@ -55,10 +55,16 @@
                         </td>
                         <td class="py-4 px-6 text-end">
                             <div class="inline-flex items-center gap-1.5">
+                                <a href="{{ route('admin.specializations.show', $spec->id) }}" class="p-2 text-blue-600 hover:text-white hover:bg-blue-600 dark:text-blue-400 dark:hover:bg-blue-600 rounded-xl transition shadow-xs" title="Görmek">
+                                    <i class="ti ti-eye text-lg"></i>
+                                </a>
+
                                 <a href="{{ route('admin.specializations.edit', $spec->id) }}" class="p-2 text-amber-600 hover:text-white hover:bg-amber-600 dark:text-amber-400 dark:hover:bg-amber-600 rounded-xl transition shadow-xs" title="Üýtgetmek">
                                     <i class="ti ti-edit text-lg"></i>
                                 </a>
-                                <form action="{{ route('admin.specializations.destroy', $spec->id) }}" method="POST" class="inline" onsubmit="return confirm('Hakykatdan hem bu hünär ugryny pozmak isleýärsiňizmi?')">
+
+                                <form action="{{ route('admin.specializations.destroy', $spec->id) }}"
+                                    method="POST" class="inline" onsubmit="return confirm('Hakykatdan hem bu hünär ugryny pozmak isleýärsiňizmi?')">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="p-2 text-red-600 hover:text-white hover:bg-red-600 dark:text-red-400 dark:hover:bg-red-600 rounded-xl transition shadow-xs" title="Pozmak">

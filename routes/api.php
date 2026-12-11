@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\UserSettingController;
 use App\Http\Controllers\Api\Admin\TrashController;
 use App\Http\Controllers\Api\Admin\RolePermissionController;
 use App\Http\Controllers\Api\PatientAIController;
+use App\Http\Controllers\Api\DoctorAICopilotController;
 
 
 Route::middleware('throttle:5,1')->group(function () {
@@ -84,6 +85,7 @@ Route::middleware(['auth:sanctum', 'role:doctor', \App\Http\Middleware\LogAdminA
     Route::patch('/appointments/{id}/status', [AppointmentController::class, 'updateStatus'])->middleware('permission:appointments.status.update');
     Route::get('/appointments/{id}', [AppointmentController::class, 'doctorAppointmentShow'])->middleware('permission:appointments.view');
     Route::get('/reviews', [AppointmentController::class, 'doctorReviews'])->middleware('permission:reviews.view');
+    Route::post('/ai/summarize', [DoctorAICopilotController::class, 'summarize'])->middleware(['permission:appointments.view', 'throttle:10,1']);
 });
 Route::middleware(['auth:sanctum', 'role:receptionist,admin,superadmin', \App\Http\Middleware\LogAdminActivity::class])->prefix('receptionist')->group(function () {
     Route::get('/dashboard', [ReceptionistController::class, 'dashboard'])->middleware('permission:dashboard.view');

@@ -104,6 +104,14 @@
                         </td>
                         <td class="py-4 px-6 text-end">
                             <div class="inline-flex items-center gap-1.5">
+                                @if(Route::has('admin.users.show'))
+                                <a href="{{ route('admin.users.show', $user->id) }}"
+                                    class="p-2 text-blue-600 hover:text-white hover:bg-blue-600 dark:text-blue-400 dark:hover:bg-blue-600 rounded-xl transition shadow-xs"
+                                    title="Görmek">
+                                    <i class="ti ti-eye text-lg"></i>
+                                </a>
+                                @endif
+
                                 @if(Route::has('admin.users.edit'))
                                 <a href="{{ route('admin.users.edit', $user->id) }}" class="p-2 text-amber-600 hover:text-white hover:bg-amber-600 dark:text-amber-400 dark:hover:bg-amber-600 rounded-xl transition shadow-xs" title="Üýtgetmek">
                                     <i class="ti ti-edit text-lg"></i>

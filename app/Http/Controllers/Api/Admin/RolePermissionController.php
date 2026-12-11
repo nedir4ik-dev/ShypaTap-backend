@@ -14,6 +14,7 @@ class RolePermissionController extends Controller
     public function store(Request $request)
     {
         $data=$request->validate(['name'=>['required','string','max:80','unique:roles,name'],'slug'=>['required','alpha_dash','max:100','unique:roles,slug'],'permissions'=>['array'],'permissions.*'=>['integer','exists:permissions,id'],'clinic_ids'=>['array'],'clinic_ids.*'=>['integer','exists:clinics,id']]);
+        abort_if(in_array(strtolower($data['slug']), ['admin', 'superadmin', 'super_admin'], true), 403, 'Bu ulgam rollarynyň ady ätiýaçlandyrylan.');
         $this->assertGrantable($request->user(),$data['permissions']??[]);
         $role=DB::transaction(function()use($data){$r=Role::create(['name'=>$data['name'],'slug'=>$data['slug'],'is_system'=>false]);$r->permissions()->sync($data['permissions']??[]);$r->clinics()->sync($data['clinic_ids']??[]);return $r;});
         return response()->json(['data'=>$role->load('permissions')],201);
@@ -41,7 +42,9 @@ class RolePermissionController extends Controller
         $data=$request->validate(['assignments'=>'required|array','assignments.*.role_id'=>'required|integer|exists:roles,id','assignments.*.clinic_id'=>'nullable|integer|exists:clinics,id']);
         $roleIds=collect($data['assignments'])->pluck('role_id')->unique();
         $roles=Role::with('permissions')->whereIn('id',$roleIds)->get();
-        abort_if($roles->contains(fn($r)=>$r->slug==='superadmin'),403,'SuperAdmin hukugyny berip bolmaýar.');
+        if (! $request->user()->isSuperAdmin()) {
+            abort_if($roles->contains(fn ($r) => in_array($r->slug, ['superadmin', 'super_admin', 'admin'], true)), 403, 'Ulgam Admin we SuperAdmin rollaryny diňe SuperAdmin belläp biler.');
+        }
         foreach($roles as $role) $this->assertGrantable($request->user(), $role->permissions->pluck('id')->all());
         foreach($data['assignments'] as $a){$clinicId=$a['clinic_id']??null;if($clinicId)abort_unless($request->user()->belongsToClinic((int)$clinicId),403);}
         DB::transaction(function()use($user,$data){
@@ -77,7 +80,7 @@ class RolePermissionController extends Controller
 
     private function assertGrantable(User $actor, array $permissionIds): void
     {
-        if(in_array(strtolower((string)$actor->role),['superadmin','super_admin'],true))return;
+        if($actor->isSuperAdmin())return;
         $names=Permission::whereIn('id',$permissionIds)->pluck('name');
         foreach($names as $name)abort_unless($actor->hasPermission($name),403,'Özüňizde bolmadyk rugsady berip bilmersiňiz: '.$name);
     }

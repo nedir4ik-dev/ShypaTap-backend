@@ -49,15 +49,17 @@ class RolePageController extends Controller
         abort_if($user->isSuperAdmin(),403,'SuperAdmin roluny üýtgedip bolmaýar.');
         $data=$request->validate(['role_id'=>'required|integer|exists:roles,id','clinic_id'=>'nullable|integer|exists:clinics,id']);
         $role=Role::with('permissions')->findOrFail($data['role_id']);
-        abort_if($role->slug==='superadmin' && ! $request->user()->isSuperAdmin(),403,'SuperAdmin hukugyny diňe SuperAdmin berip biler.');
+        abort_if(in_array($role->slug, ['superadmin', 'admin'], true) && ! $request->user()->isSuperAdmin(), 403, 'Ulgam Admin we SuperAdmin rollaryny diňe SuperAdmin belläp biler.');
         $this->assertGrantable($request,$role->permissions->pluck('id')->all());
         if(! $request->user()->isSuperAdmin()) {
             abort_unless(!empty($data['clinic_id']) && $request->user()->belongsToClinic((int)$data['clinic_id']),403,'Admin diňe öz klinikasyna rol belläp biler.');
         }
         if(!empty($data['clinic_id'])) abort_unless($request->user()->isSuperAdmin() || $request->user()->belongsToClinic((int)$data['clinic_id']),403);
-        DB::transaction(function()use($user,$data){
-            DB::table('user_roles')->where('user_id',$user->id)->delete();
-            DB::table('user_roles')->insert(['user_id'=>$user->id,'role_id'=>$data['role_id'],'clinic_id'=>$data['clinic_id']??null,'created_at'=>now(),'updated_at'=>now()]);
+        DB::transaction(function () use ($user, $data) {
+            DB::table('user_roles')->updateOrInsert(
+                ['user_id' => $user->id, 'role_id' => $data['role_id'], 'clinic_id' => $data['clinic_id'] ?? null],
+                ['created_at' => now(), 'updated_at' => now()]
+            );
         });
         return back()->with('success','Ulanyjynyň roly we klinika çägi täzelendi.');
     }

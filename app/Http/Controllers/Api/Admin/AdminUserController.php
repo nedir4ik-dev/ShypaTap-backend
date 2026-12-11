@@ -119,6 +119,9 @@ class AdminUserController extends Controller
             'education' => ['nullable','string'], 'biography' => ['nullable','string'],
         ]);
 
+        $actorIsSuperAdmin = in_array(strtolower((string) $request->user()->role), ['superadmin', 'super_admin'], true);
+        abort_if($data['role'] === 'admin' && ! $actorIsSuperAdmin, 403, 'Admin roluny diňe SuperAdmin döredip biler.');
+
         $allowedClinicIds = in_array(strtolower((string)$request->user()->role), ['superadmin','super_admin'], true) ? Clinic::pluck('id') : $request->user()->staffClinics()->pluck('clinics.id');
         foreach (($data['clinic_ids'] ?? []) as $clinicId) abort_unless($allowedClinicIds->contains((int)$clinicId),403);
         if (in_array($data['role'], ['doctor','receptionist','admin'], true)) abort_if(empty($data['clinic_ids']),422,'Bu rol üçin azyndan bir klinika saýlaň.');
