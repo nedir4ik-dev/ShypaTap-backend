@@ -56,7 +56,6 @@
                 <form method="POST" action="{{ route('admin.activity-logs.purge') }}" onsubmit="return confirm('Ähli Activity Log ýazgylary doly pozular. Bu amal yzyna gaýtarylmaýar. Dowam etmelimi?')">@csrf @method('DELETE')<input type="hidden" name="scope" value="all"><button type="submit" class="rounded-2xl border border-rose-700/20 bg-rose-600 px-4 py-2 font-semibold text-white hover:bg-rose-700 dark:border-rose-300/20 dark:bg-rose-600/90 dark:hover:bg-rose-600">Ählisini poz</button></form>
             </div>
         </div>
-        <p class="mt-3 text-xs text-slate-600 dark:text-slate-400">Awtomatiki arassalama scheduler işleýän serwerde ýerine ýetirilýär. “Hemişelik” saýlansa awtomatiki pozma bolmaz.</p>
     </section>
     <section class="overflow-hidden rounded-3xl border border-slate-200/80 bg-white/80 shadow-2xl shadow-slate-900/5 backdrop-blur-sm dark:border-white/10 dark:bg-white/5.5 dark:shadow-black/20">
         <div class="overflow-x-auto">

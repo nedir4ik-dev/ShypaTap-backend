@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tk" class="h-full">
+<html lang="<?php echo e(app()->getLocale()); ?>" class="h-full">
 
 <head>
     <meta charset="UTF-8">
@@ -57,8 +57,17 @@
         window.toggleSidebar = function() {
             const sidebar = document.getElementById('app-sidebar');
             const backdrop = document.getElementById('sidebar-backdrop');
-            if (sidebar) sidebar.classList.toggle('-translate-x-full');
-            if (backdrop) backdrop.classList.toggle('hidden');
+            if (!sidebar) return;
+
+            const isClosed = sidebar.classList.toggle('-translate-x-full');
+            if (backdrop) {
+                backdrop.classList.toggle('hidden', isClosed);
+            }
+
+            sidebar.setAttribute('aria-hidden', isClosed ? 'true' : 'false');
+            document.querySelectorAll('[data-sidebar-toggle]').forEach((btn) => {
+                btn.setAttribute('aria-expanded', isClosed ? 'false' : 'true');
+            });
         };
     </script>
     <?php echo $__env->yieldPushContent('scripts'); ?>

@@ -35,7 +35,7 @@ $navActive = 'bg-blue-600 text-white shadow-xl shadow-blue-600/25 ring-1 ring-wh
                 </span>
                 <span>ŞypaTap</span>
             </a>
-            <button type="button" data-sidebar-toggle aria-controls="app-sidebar" aria-expanded="false" aria-label="Menýuny ýap" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white/20 text-slate-600 transition hover:bg-white/80 dark:border-slate-700/70 dark:bg-slate-800/30 dark:text-slate-300 dark:hover:bg-slate-800 md:hidden">
+            <button type="button" onclick="toggleSidebar()" data-sidebar-toggle aria-controls="app-sidebar" aria-expanded="false" aria-label="Menýuny ýap" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white/20 text-slate-600 transition hover:bg-white/80 dark:border-slate-700/70 dark:bg-slate-800/30 dark:text-slate-300 dark:hover:bg-slate-800 md:hidden">
                 <i class="ti ti-x text-xl leading-none"></i>
             </button>
         </div>

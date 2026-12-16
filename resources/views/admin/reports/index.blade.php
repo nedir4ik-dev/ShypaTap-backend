@@ -11,7 +11,7 @@
             </select></label><label class="text-sm">Başlangyç sene<input type="date" name="from" value="{{$filters['from']??''}}" class="mt-1 w-full rounded-xl border p-2 dark:bg-slate-950"></label><label class="text-sm">Soňky sene<input type="date" name="to" value="{{$filters['to']??''}}" class="mt-1 w-full rounded-xl border p-2 dark:bg-slate-950"></label>
         <div class="flex items-end gap-2"><button class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Süz</button><a href="{{route('admin.reports.export',request()->query())}}" class="rounded-xl border px-4 py-2 text-sm">CSV eksport</a></div>
     </form>
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">@foreach(['total'=>'Ähli kabul','completed'=>'Tamamlanan','cancelled'=>'Ýatyrylan','no_show'=>'Gelmediler','revenue'=>'Girdeji','pending'=>'Garaşýan töleg','refunded'=>'Yzyna gaýtarylan'] as $key=>$label)<article class="rounded-2xl border bg-white/70 p-5 dark:border-slate-800 dark:bg-slate-900/70">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">@foreach(['total'=>'Jemi kabul','completed'=>'Tamamlanan','cancelled'=>'Ýatyrylan','no_show'=>'Gelmediler','revenue'=>'Girdeji','pending'=>'Garaşýan tölegler','refunded'=>'Yzyna gaýtarylan'] as $key=>$label)<article class="rounded-2xl border bg-white/70 p-5 dark:border-slate-800 dark:bg-slate-900/70">
             <p class="text-sm text-slate-500">{{$label}}</p>
             <p class="mt-2 text-2xl font-extrabold">{{number_format($stats[$key],2,'.',' ')}} @if(in_array($key,['revenue','pending','refunded'])) TMT @endif</p>
         </article>@endforeach</div>
