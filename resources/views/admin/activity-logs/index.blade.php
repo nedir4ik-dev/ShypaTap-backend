@@ -7,14 +7,14 @@
             <h1 class="text-2xl font-extrabold">Activity Logs</h1>
             <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Ähli rollaryň frontend we backend hereketleriniň audit taryhy.</p>
         </div>
-        <div class="rounded-2xl border border-slate-200/80 bg-white/80 px-4 py-2 text-sm shadow-xl backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.07]"><b>{{ $logs->total() }}</b> ýazgy tapyldy</div>
+        <div class="rounded-2xl border border-slate-200/80 bg-white/80 px-4 py-2 text-sm shadow-xl backdrop-blur-sm dark:border-white/10 dark:bg-white/[0.07]"><b>{{ $logs->total() }}</b> ýazgy tapyldy</div>
     </header>
     @if(session('status'))
-    <div class="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-emerald-800 backdrop-blur-xl dark:border-emerald-300/20 dark:bg-emerald-400/10 dark:text-emerald-200">
+    <div class="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-emerald-800 backdrop-blur-sm dark:border-emerald-300/20 dark:bg-emerald-400/10 dark:text-emerald-200">
         {{ session('status') }}
     </div>
     @endif
-    <section class="rounded-3xl border border-slate-200/80 bg-white/80 p-4 shadow-2xl shadow-slate-900/5 backdrop-blur-2xl dark:border-white/10 dark:bg-white/6 dark:shadow-black/20">
+    <section class="rounded-3xl border border-slate-200/80 bg-white/80 p-4 shadow-2xl shadow-slate-900/5 backdrop-blur-sm dark:border-white/10 dark:bg-white/6 dark:shadow-black/20">
         <form method="GET" class="grid gap-3 md:grid-cols-5">
             <input name="q" value="{{ request('q') }}" placeholder="Ulanyjy, email, hereket ýa-da IP" class="rounded-2xl border border-slate-300/80 bg-white p-2.5 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none dark:border-white/10 dark:bg-slate-950/60 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400/60">
             <select name="role" class="rounded-2xl border border-slate-300/80 bg-white p-2.5 text-slate-900 focus:border-sky-500 focus:outline-none dark:border-white/10 dark:bg-slate-950/60 dark:text-white dark:focus:border-sky-400/60">
@@ -38,7 +38,7 @@
             </div>
         </form>
     </section>
-    <section class="rounded-3xl border border-slate-200/80 bg-white/80 p-4 shadow-2xl shadow-slate-900/5 backdrop-blur-2xl dark:border-white/10 dark:bg-white/6 dark:shadow-black/20">
+    <section class="rounded-3xl border border-slate-200/80 bg-white/80 p-4 shadow-2xl shadow-slate-900/5 backdrop-blur-sm dark:border-white/10 dark:bg-white/6 dark:shadow-black/20">
         <h2 class="mb-3 font-bold">Saklama we arassalama sazlamasy</h2>
         <div class="flex flex-wrap items-end justify-between gap-4">
             <form method="POST" action="{{ route('admin.activity-logs.retention') }}" class="flex flex-wrap items-end gap-2">@csrf
@@ -58,7 +58,7 @@
         </div>
         <p class="mt-3 text-xs text-slate-600 dark:text-slate-400">Awtomatiki arassalama scheduler işleýän serwerde ýerine ýetirilýär. “Hemişelik” saýlansa awtomatiki pozma bolmaz.</p>
     </section>
-    <section class="overflow-hidden rounded-3xl border border-slate-200/80 bg-white/80 shadow-2xl shadow-slate-900/5 backdrop-blur-2xl dark:border-white/10 dark:bg-white/5.5 dark:shadow-black/20">
+    <section class="overflow-hidden rounded-3xl border border-slate-200/80 bg-white/80 shadow-2xl shadow-slate-900/5 backdrop-blur-sm dark:border-white/10 dark:bg-white/5.5 dark:shadow-black/20">
         <div class="overflow-x-auto">
             <table class="min-w-full text-left text-sm">
                 <thead class="bg-slate-900/5 text-xs uppercase tracking-wide text-slate-600 dark:bg-white/8 dark:text-slate-400">

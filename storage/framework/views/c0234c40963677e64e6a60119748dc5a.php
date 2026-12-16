@@ -56,20 +56,30 @@ $navActive = 'bg-blue-600 text-white shadow-xl shadow-blue-600/25 ring-1 ring-wh
     </div>
 
     <div class="mt-4 shrink-0 space-y-3">
-        <div class="flex min-w-0 items-center gap-3 rounded-2xl border border-white/60 bg-white/35 px-3 py-2.5 shadow-sm backdrop-blur-sm dark:border-white/10 dark:bg-slate-800/55">
+        <a href="<?php echo e(route('admin.profile.edit')); ?>"
+            class="group flex min-w-0 items-center gap-3 rounded-2xl border border-white/60 bg-white/35 px-3 py-2.5 shadow-sm backdrop-blur-sm transition-all duration-300 hover:border-blue-300 hover:bg-blue-50/70 dark:border-white/10 dark:bg-slate-800/55 dark:hover:border-blue-500/40 dark:hover:bg-slate-800">
             <?php if($user?->avatar_url): ?>
-            <img src="<?php echo e($user->avatar_url); ?>" alt="Profil suraty" class="h-10 w-10 shrink-0 rounded-xl object-cover ring-1 ring-white/40">
+            <img src="<?php echo e($user->avatar_url); ?>"
+                alt="Profil suraty"
+                class="h-10 w-10 shrink-0 rounded-xl object-cover ring-1 ring-white/40 transition group-hover:scale-105">
             <?php else: ?>
-            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-sm font-bold leading-none text-blue-700 ring-1 ring-blue-500/20 dark:bg-blue-400/15 dark:text-blue-300">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-sm font-bold leading-none text-blue-700 ring-1 ring-blue-500/20 transition group-hover:scale-105 dark:bg-blue-400/15 dark:text-blue-300">
                 <?php echo e($initial); ?>
 
             </span>
             <?php endif; ?>
-            <div class="min-w-0">
-                <div class="text-xs text-slate-500 dark:text-slate-400">Giren ulanyjy:</div>
-                <div class="truncate text-sm font-semibold text-slate-800 dark:text-slate-100"><?php echo e($user?->name ?? 'ŞypaTap Admin'); ?></div>
+
+            <div class="min-w-0 flex-1">
+                <div class="text-xs text-slate-500 transition group-hover:text-blue-600 dark:text-slate-400 dark:group-hover:text-blue-400">
+                    Giren ulanyjy:
+                </div>
+
+                <div class="truncate text-sm font-semibold text-slate-800 transition group-hover:text-blue-700 dark:text-slate-100 dark:group-hover:text-blue-400">
+                    <?php echo e($user?->name ?? 'ŞypaTap Admin'); ?>
+
+                </div>
             </div>
-        </div>
+        </a>
 
         <form action="<?php echo e(route('logout')); ?>" method="POST">
             <?php echo csrf_field(); ?>

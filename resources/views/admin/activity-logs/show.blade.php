@@ -128,18 +128,21 @@ $colorClasses = [
     'rose' => 'bg-rose-500/10 text-rose-400',
 ];
 @endphp
-<div class="mx-auto max-w-6xl space-y-6 text-slate-100">
+<div class="mx-auto max-w-6xl space-y-6 text-slate-900 dark:text-slate-100">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <a href="{{ route('admin.activity-logs.index') }}" class="inline-flex items-center gap-2 text-sm text-sky-300 transition hover:text-sky-200">
+            <a href="{{ route('admin.activity-logs.index') }}"
+               class="inline-flex items-center gap-2 text-sm text-sky-600 transition hover:text-sky-700 dark:text-sky-300 dark:hover:text-sky-200">
                 <i class="ti ti-arrow-left text-lg"></i>
                 Activity Logs
             </a>
-            <h1 class="mt-2 flex items-center gap-2 text-2xl font-extrabold">
-                <i class="ti ti-file-search text-2xl text-sky-400"></i>
+
+            <h1 class="mt-2 flex items-center gap-2 text-2xl font-extrabold text-slate-900 dark:text-slate-100">
+                <i class="ti ti-file-search text-2xl text-sky-500 dark:text-sky-400"></i>
                 Hereketiň giňişleýin maglumatlary
             </h1>
-            <p class="mt-1 flex items-center gap-2 text-sm text-slate-400">
+
+            <p class="mt-1 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
                 <i class="ti ti-hash"></i>
                 #{{ $log->id }}
                 <span>·</span>
@@ -147,28 +150,34 @@ $colorClasses = [
                 {{ $log->created_at?->format('Y-m-d H:i:s.u') ?? '—' }}
             </p>
         </div>
-        <span class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-4 py-2 text-sm">
-            <i class="ti ti-activity text-emerald-400"></i>
+
+        <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-4 py-2 text-sm text-slate-700 dark:border-white/10 dark:bg-white/10 dark:text-slate-200">
+            <i class="ti ti-activity text-emerald-500 dark:text-emerald-400"></i>
             {{ ucfirst($log->event_source ?? 'Unknown') }}
         </span>
     </div>
+
     <div class="grid gap-4 md:grid-cols-2">
         @foreach($groups as $group)
-            <section class="rounded-3xl border border-white/10 bg-white/6 p-5 shadow-xl backdrop-blur-2xl transition hover:border-white/20">
-                <h2 class="mb-5 flex items-center gap-3 font-bold">
-                    <span class="flex h-10 w-10 items-center justify-center rounded-xl {{ $colorClasses[$group['color']] ?? 'bg-white/10 text-white' }}">
+            <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-slate-300 hover:shadow-md dark:border-white/10 dark:bg-slate-900/70 dark:shadow-xl dark:hover:border-white/20">
+
+                <h2 class="mb-5 flex items-center gap-3 font-bold text-slate-900 dark:text-slate-100">
+                    <span class="flex h-10 w-10 items-center justify-center rounded-xl {{ $colorClasses[$group['color']] ?? 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-white' }}">
                         <i class="ti {{ $group['icon'] }} text-xl"></i>
                     </span>
                     {{ $group['title'] }}
                 </h2>
+
                 <dl class="space-y-3">
                     @foreach($group['fields'] as [$label, $value, $icon])
-                        <div class="grid gap-2 border-b border-white/[0.07] pb-3 last:border-0 sm:grid-cols-[150px_1fr]">
-                            <dt class="flex items-center gap-2 text-sm text-slate-400">
-                                <i class="ti {{ $icon }} text-base text-slate-400"></i>
+                        <div class="grid gap-2 border-b border-slate-100 pb-3 last:border-0 dark:border-white/[0.07] sm:grid-cols-[150px_1fr]">
+
+                            <dt class="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                                <i class="ti {{ $icon }} text-base text-slate-400 dark:text-slate-400"></i>
                                 {{ $label }}
                             </dt>
-                            <dd class="break-all text-sm text-slate-100">
+
+                            <dd class="break-all text-sm text-slate-800 dark:text-slate-100">
                                 {{ filled($value) ? $value : '—' }}
                             </dd>
                         </div>
@@ -177,20 +186,25 @@ $colorClasses = [
             </section>
         @endforeach
     </div>
-    <section class="rounded-3xl border border-white/10 bg-white/6 p-5 shadow-xl backdrop-blur-2xl">
+
+    <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/70 dark:shadow-xl">
+
         <div class="mb-4 flex items-center justify-between gap-3">
-            <h2 class="flex items-center gap-3 font-bold">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-fuchsia-500/10 text-fuchsia-400">
+            <h2 class="flex items-center gap-3 font-bold text-slate-900 dark:text-slate-100">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-fuchsia-100 text-fuchsia-600 dark:bg-fuchsia-500/10 dark:text-fuchsia-400">
                     <i class="ti ti-braces text-xl"></i>
                 </span>
                 Goşmaça metadata
             </h2>
-            <span class="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-400">
+
+            <span class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
                 <i class="ti ti-file-code mr-1"></i>
                 JSON
             </span>
         </div>
-        <pre class="overflow-x-auto whitespace-pre-wrap wrap-break-word rounded-2xl border border-white/10 bg-slate-950/60 p-4 text-xs leading-6 text-emerald-300">{{ json_encode($log->metadata ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
+
+        <pre class="max-h-125 overflow-auto whitespace-pre-wrap wrap-break-word rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs leading-6 text-emerald-700 dark:border-white/10 dark:bg-slate-950/60 dark:text-emerald-300">{{ json_encode($log->metadata ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
     </section>
 </div>
+
 @endsection

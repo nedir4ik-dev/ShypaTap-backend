@@ -20,7 +20,7 @@ $initial = mb_strtoupper(mb_substr($user?->name ?? 'A', 0, 1));
             <i id="theme-icon" class="ti ti-moon text-xl leading-none"></i>
         </button>
 
-        <a href="{{ route('admin.dashboard') }}"
+        <a href="{{ route('admin.profile.edit') }}"
             class="flex max-w-48 items-center gap-2 rounded-4xl border border-slate-200 px-1.5 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-800">
             @if ($user?->avatar_url)
             <img src="{{ $user->avatar_url }}" alt="Profil" class="h-8 w-8 shrink-0 rounded-full object-cover">
