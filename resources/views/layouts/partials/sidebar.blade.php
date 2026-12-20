@@ -15,11 +15,13 @@ $navItems = [
 ['route' => 'admin.ai.index', 'active' => 'admin.ai*', 'icon' => 'ti-flare', 'label' => 'Emeli Aň'],
 ['route' => 'admin.roles.index', 'active' => 'admin.roles*', 'icon' => 'ti-user-shield', 'label' => 'Rollar we rugsatlar'],
 ['route' => 'admin.activity-logs.index', 'active' => 'admin.activity-logs*', 'icon' => 'ti-history', 'label' => 'Activity Logs'],
+['route' => 'admin.backups.index', 'active' => 'admin.backups*', 'icon' => 'ti-database-export', 'label' => 'Backup & Restore', 'superadmin' => true],
 ['route' => 'admin.trash.index', 'active' => 'admin.trash*', 'icon' => 'ti-trash-x', 'label' => 'Trash'],
 ['route' => 'admin.reviews.index', 'active' => 'admin.reviews*', 'icon' => 'ti-star', 'label' => 'Bahalandyrmalar'],
 ['route' => 'admin.profile.edit', 'active' => 'admin.profile*', 'icon' => 'ti-user-cog', 'label' => 'Profil sazlamalary'],
 ['route' => 'admin.settings.edit', 'active' => 'admin.settings*', 'icon' => 'ti-settings', 'label' => 'Sazlamalar'],
 ];
+$navItems = array_values(array_filter($navItems, fn ($item) => empty($item['superadmin']) || $user?->isSuperAdmin()));
 
 $navLink = 'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all';
 $navIdle = 'text-slate-600 hover:bg-white/60 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white';

@@ -46,3 +46,6 @@ Schedule::call(function () {
     $cutoff = match ($period) { '1_hour' => now()->subHour(), '1_day' => now()->subDay(), '1_week' => now()->subWeek(), default => now()->subMonth() };
     \App\Models\ActivityLog::where('created_at', '<', $cutoff)->delete();
 })->name('activity-logs-retention')->hourly()->withoutOverlapping();
+
+// The command checks the configured daily/weekly/monthly schedule each minute.
+Schedule::command('shypatap:backup-scheduled')->everyMinute()->withoutOverlapping();

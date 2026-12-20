@@ -16,11 +16,21 @@ use App\Http\Controllers\Admin\RolePageController;
 use App\Http\Controllers\Admin\ReportPageController;
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\PatientAIAdminController;
+use App\Http\Controllers\Admin\SystemBackupController;
 
 Route::middleware(['auth', 'role:admin', 'permission:auto', \App\Http\Middleware\LogAdminActivity::class])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+
+        Route::middleware('role:superadmin')->prefix('backups')->name('backups.')->controller(SystemBackupController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::put('/settings', 'updateSettings')->name('settings');
+            Route::get('/{backup}/download', 'download')->name('download');
+            Route::post('/{backup}/restore', 'restore')->name('restore');
+            Route::delete('/{backup}', 'destroy')->name('destroy');
+        });
 
         Route::get('/profile', [ProfileController::class, 'edit'])->middleware('permission:profile.view')->name('profile.edit');
         Route::put('/profile', [ProfileController::class, 'update'])->middleware('permission:profile.update')->name('profile.update');
